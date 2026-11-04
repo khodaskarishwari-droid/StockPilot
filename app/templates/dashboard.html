@@ -1,0 +1,171 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Overview · StockPilot{% endblock %}
+
+{% block page_heading %}Overview{% endblock %}
+
+{% block content %}
+
+<div class="welcome-row">
+    <div>
+        <h1>Good work starts with a clear view.</h1>
+        <p>Here’s what’s happening across your inventory today.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('products.create') }}">
+        ＋ Add product
+    </a>
+</div>
+
+<div class="metric-grid">
+
+    <div class="metric-card">
+        <div class="metric-label">PRODUCTS <span>▦</span></div>
+        <div class="metric-value">{{ metrics.product_count }}</div>
+        <div class="metric-foot">Unique items in catalogue</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">UNITS IN STOCK <span>◫</span></div>
+        <div class="metric-value">{{ '{:,}'.format(metrics.units_in_stock) }}</div>
+        <div class="metric-foot">Across all active products</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">TOTAL REVENUE <span>↗</span></div>
+        <div class="metric-value">
+            ₹{{ '{:,.2f}'.format(metrics.revenue|float) }}
+        </div>
+        <div class="metric-foot">Recorded sales to date</div>
+    </div>
+
+    <div class="metric-card metric-warning">
+        <div class="metric-label">LOW STOCK ALERTS <span>!</span></div>
+        <div class="metric-value">{{ metrics.low_stock_count }}</div>
+        <div class="metric-foot">Products at or below reorder level</div>
+    </div>
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel panel-large">
+
+        <div class="panel-head">
+            <div>
+                <h2>Sales activity</h2>
+                <p>Recorded revenue by day · Last 7 days</p>
+            </div>
+            <span class="panel-tag">LIVE DATA</span>
+        </div>
+
+        <div id="salesChart" class="chart-area"></div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-head">
+            <div>
+                <h2>Stock attention</h2>
+                <p>Items that need a closer look</p>
+            </div>
+            <a href="{{ url_for('operations.analytics') }}">View all →</a>
+        </div>
+
+        {% for p in low_stock %}
+
+        <div class="stock-row">
+            <div class="product-symbol">{{ p.name[:1]|upper }}</div>
+
+            <div class="stock-name">
+                <b>{{ p.name }}</b>
+                <small>{{ p.sku }}</small>
+            </div>
+
+            <div class="stock-qty">
+                <b>{{ p.quantity }} {{ p.unit }}</b>
+                <small>Reorder at {{ p.reorder_level }}</small>
+            </div>
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+            <span>✓</span>
+            <b>All clear</b>
+            <small>No products are currently below their reorder level.</small>
+        </div>
+
+        {% endfor %}
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-head">
+            <div>
+                <h2>Top products</h2>
+                <p>By units sold</p>
+            </div>
+        </div>
+
+        {% for row in top %}
+
+        <div class="rank-row">
+            <span class="rank-number">{{ loop.index }}</span>
+
+            <div class="rank-info">
+                <b>{{ row[0] }}</b>
+                <small>{{ row[1] }} units sold</small>
+            </div>
+
+            <strong>₹{{ '{:,.0f}'.format(row[2]|float) }}</strong>
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">Sales data will appear here.</div>
+
+        {% endfor %}
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-head">
+            <div>
+                <h2>Recent sales</h2>
+                <p>Latest completed transactions</p>
+            </div>
+            <a href="{{ url_for('operations.sales') }}">Open sales →</a>
+        </div>
+
+        {% for sale in recent_sales %}
+
+        <div class="sale-row">
+            <div>
+                <b>{{ sale.reference }}</b>
+                <small>{{ sale.sold_at.strftime('%d %b, %I:%M %p') }}</small>
+            </div>
+
+            <strong>₹{{ '{:,.2f}'.format(sale.total|float) }}</strong>
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+            No sales recorded yet. Record your first sale to see activity.
+        </div>
+
+        {% endfor %}
+
+    </section>
+
+</div>
+
+<script id="sales-data" type="application/json">
+{{ daily|tojson }}
+</script>
+
+{% endblock %}
