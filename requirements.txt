@@ -6,3 +6,4 @@ python-dotenv>=1.0,<2.0
 pandas>=2.1,<4.0
 plotly>=5.18,<7.0
 pytest>=8.0,<10.0
+gunicorn>=23.0.0
