@@ -1,6 +1,6 @@
 import csv, io
 from decimal import Decimal, InvalidOperation
-from flask import Blueprint, render_template, request, redirect, url_for, flash, Response
+from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, abort
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Product, InventoryTransaction, Sale, Supplier
@@ -12,21 +12,65 @@ from datetime import datetime, timedelta, timezone
 from ..models import SaleItem
 
 bp=Blueprint("operations", __name__)
-
 @bp.route("/inventory", methods=["GET", "POST"])
 @login_required
 def inventory():
-    if request.method=="POST":
+    if request.method == "POST":
         try:
-            p=Product.query.get_or_404(int(request.form.get("product_id")))
-            qty=int(request.form.get("quantity", "0")); mode=request.form.get("mode", "in")
-            if qty<=0: raise InventoryError("Quantity must be greater than zero.")
-            change_stock(p, qty if mode=="in" else -qty, current_user.id, "STOCK_IN" if mode=="in" else "ADJUSTMENT", request.form.get("note", ""))
-            db.session.commit(); flash("Inventory updated.", "success")
-        except (ValueError, TypeError) as e: db.session.rollback(); flash(str(e), "danger")
-        return redirect(url_for("operations.inventory"))
-    return render_template("inventory/index.html", products=Product.query.order_by(Product.name).all(), transactions=InventoryTransaction.query.order_by(InventoryTransaction.created_at.desc()).limit(30).all())
+            # Validate product ID
+            raw_product_id = request.form.get("product_id", "").strip()
 
+            try:
+                product_id = int(raw_product_id)
+            except (ValueError, TypeError):
+                raise InventoryError("Please select a valid product.")
+
+            p = db.session.get(Product, product_id)
+
+            if p is None:
+                abort(404)
+
+            # Validate quantity
+            raw_quantity = request.form.get("quantity", "").strip()
+
+            try:
+                qty = int(raw_quantity)
+            except (ValueError, TypeError):
+                raise InventoryError(
+                    "Quantity must be a valid whole number."
+                )
+
+            if qty <= 0:
+                raise InventoryError(
+                    "Quantity must be greater than zero."
+                )
+
+            mode = request.form.get("mode", "in")
+
+            change_stock(
+                p,
+                qty if mode == "in" else -qty,
+                current_user.id,
+                "STOCK_IN" if mode == "in" else "ADJUSTMENT",
+                request.form.get("note", "")
+            )
+
+            db.session.commit()
+            flash("Inventory updated.", "success")
+
+        except (ValueError, TypeError) as e:
+            db.session.rollback()
+            flash(str(e), "danger")
+
+        return redirect(url_for("operations.inventory"))
+
+    return render_template(
+        "inventory/index.html",
+        products=Product.query.order_by(Product.name).all(),
+        transactions=InventoryTransaction.query.order_by(
+            InventoryTransaction.created_at.desc()
+        ).limit(30).all()
+    )
 @bp.route("/sales", methods=["GET", "POST"])
 @login_required
 def sales():

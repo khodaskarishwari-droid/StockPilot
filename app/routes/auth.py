@@ -14,7 +14,8 @@ def register():
         name, email, password = request.form.get("name", "").strip(), request.form.get("email", "").strip().lower(), request.form.get("password", "")
         if not name or len(name) > 100 or "@" not in email or len(password) < 8:
             flash("Enter a name, valid email and password of at least 8 characters.", "danger")
-        elif User.query.filter(func.lower(User.email) == email).first(): flash("An account with this email already exists.", "warning")
+        elif User.query.filter(func.lower(User.email) == email).first():
+            flash("An account with this email already exists.", "warning")
         else:
             user = User(name=name, email=email); user.set_password(password); db.session.add(user); db.session.commit()
             login_user(user); flash("Welcome to StockPilot. Your account is ready.", "success"); return redirect(url_for("main.dashboard"))

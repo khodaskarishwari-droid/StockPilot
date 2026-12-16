@@ -6,12 +6,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------
     // 1. Dashboard Sales Activity Chart
     // ----------------------------------
+const chart = document.getElementById('salesChart');
+const salesDataElement = document.getElementById('sales-data');
 
-    const chart = document.getElementById('salesChart');
+let salesData = {};
 
-    if (chart && window.stockPilotSales) {
+if (salesDataElement) {
+    try {
+        salesData = JSON.parse(salesDataElement.textContent);
+    } catch (error) {
+        console.error('Unable to read dashboard sales data:', error);
+    }
+}
 
-        const entries = Object.entries(window.stockPilotSales)
+if (chart && salesData && typeof salesData === 'object') {
+
+        const entries = Object.entries(salesData)
             .sort((a, b) => a[0].localeCompare(b[0]));
 
         const labels = entries.map(([day]) => {

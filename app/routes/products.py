@@ -1,5 +1,5 @@
 from decimal import Decimal, InvalidOperation
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from ..extensions import db
@@ -43,7 +43,12 @@ def create():
 @bp.route("/<int:product_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit(product_id):
-    p=Product.query.get_or_404(product_id); suppliers=Supplier.query.order_by(Supplier.name).all()
+    p = db.session.get(Product, product_id)
+
+    if p is None:
+        abort(404)
+
+    suppliers = Supplier.query.order_by(Supplier.name).all()
     if request.method == "POST":
         try:
             data=parse_product(request.form)
@@ -63,7 +68,10 @@ def edit(product_id):
 @bp.post("/<int:product_id>/delete")
 @login_required
 def delete(product_id):
-    p=Product.query.get_or_404(product_id)
+    p = db.session.get(Product, product_id)
+
+    if p is None:
+        abort(404)
     if p.sale_items: flash("Products with sales history cannot be deleted. You can edit the product instead.", "warning")
     else: db.session.delete(p); db.session.commit(); flash("Product deleted.", "success")
     return redirect(url_for("products.index"))
